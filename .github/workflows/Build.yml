@@ -1,0 +1,44 @@
+name: Build Overlay
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Sign with platform key (optional)
+        if: ${{ secrets.PLATFORM_PK8 != '' }}
+        run: |
+          echo "${{ secrets.PLATFORM_PK8 }}" | base64 -d > platform.pk8
+          echo "${{ secrets.PLATFORM_PEM }}" | base64 -d > platform.x509.pem
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner sign \
+            --key platform.pk8 --cert platform.x509.pem \
+            --out StatusbarOrderOverlay.apk \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Collect unsigned APK (if not signed)
+        if: ${{ secrets.PLATFORM_PK8 == '' }}
+        run: cp app/build/outputs/apk/release/app-release-unsigned.apk StatusbarOrderOverlay.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StatusbarOrderOverlay
+          path: StatusbarOrderOverlay.apk
