@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PLATFORM_PK8: ${{ secrets.PLATFORM_PK8 }}
+      PLATFORM_PEM: ${{ secrets.PLATFORM_PEM }}
     steps:
       - uses: actions/checkout@v4
 
@@ -23,19 +26,19 @@ jobs:
       - name: Build release APK
         run: gradle assembleRelease --no-daemon
 
-      - name: Sign with platform key (optional)
-        if: ${{ secrets.PLATFORM_PK8 != '' }}
+      - name: Sign with platform key
+        if: ${{ env.PLATFORM_PK8 != '' }}
         run: |
-          echo "${{ secrets.PLATFORM_PK8 }}" | base64 -d > platform.pk8
-          echo "${{ secrets.PLATFORM_PEM }}" | base64 -d > platform.x509.pem
+          echo "$PLATFORM_PK8" | base64 -d > platform.pk8
+          echo "$PLATFORM_PEM" | base64 -d > platform.x509.pem
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/apksigner sign \
             --key platform.pk8 --cert platform.x509.pem \
             --out StatusbarOrderOverlay.apk \
             app/build/outputs/apk/release/app-release-unsigned.apk
 
-      - name: Collect unsigned APK (if not signed)
-        if: ${{ secrets.PLATFORM_PK8 == '' }}
+      - name: Collect unsigned APK
+        if: ${{ env.PLATFORM_PK8 == '' }}
         run: cp app/build/outputs/apk/release/app-release-unsigned.apk StatusbarOrderOverlay.apk
 
       - uses: actions/upload-artifact@v4
