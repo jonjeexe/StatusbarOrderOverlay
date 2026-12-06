@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.custom.overlay.statusbarorder'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.custom.overlay.statusbarorder'
+        minSdk 30
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release { minifyEnabled false }
+    }
+
+    lint { abortOnError false }
+
+    androidResources {
+        // isStatic/priority are hidden attrs. If aapt2 errors on them, uncomment
+        // and point to framework-res.apk pulled from your ROM (/system/framework/framework-res.apk)
+        // additionalParameters '-I', '/path/to/framework-res.apk'
+    }
+}
